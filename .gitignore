@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets — never commit your Groq or Reddit keys
+.env
+*.key
+secrets.*
+
+# Raw scratch / intermediate collection dumps (keep the final labeled CSV + splits)
+data/raw_*.csv
+data/*_dump.csv

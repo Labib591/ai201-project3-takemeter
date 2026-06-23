@@ -1,0 +1,6 @@
+# Local scripts only (collection / labeling / splitting).
+# Training + the Groq baseline run in Google Colab, which already has
+# transformers, datasets, scikit-learn, etc. pre-installed.
+requests>=2.31
+pandas>=2.0
+scikit-learn>=1.3

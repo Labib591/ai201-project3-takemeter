@@ -48,20 +48,15 @@ pip install -r requirements.txt
 ```
 
 ### 2. Collect data from r/nba
-Reddit blocks anonymous scraping, so the collector uses the free **OAuth API** via
-PRAW. One-time setup (~2 min):
-1. Go to <https://www.reddit.com/prefs/apps> → "create another app..." → type **script**
-   (redirect uri can be `http://localhost:8080`).
-2. Copy `.env.example` to `.env` and paste in your `REDDIT_CLIENT_ID` (under the app
-   name) and `REDDIT_CLIENT_SECRET`. `.env` is gitignored — never commit it.
-
-Then:
+Reddit's own APIs are walled off for casual use (anonymous `.json` → `403 Blocked`;
+the Data API now needs an approval request). The collector instead uses
+**pullpush.io**, a free no-auth public archive of Reddit — **no account, app, or API
+key required**:
 ```bash
-python scripts/collect_reddit.py --target 300 --out data/takes_labeled.csv
+python scripts/collect_reddit.py --target 350 --out data/takes_labeled.csv
 ```
-This pulls comments from a mix of hot/top posts (read-only — no posting, no personal
-login). It over-collects so you can drop weak rows and still clear the 200-example
-minimum. Full steps are in the header of [collect_reddit.py](scripts/collect_reddit.py).
+It walks recent r/nba comments backwards in time, filters junk, de-dupes, and
+over-collects so you can drop weak rows and still clear the 200-example minimum.
 
 ### 3. Annotate
 ```bash
@@ -93,9 +88,9 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
 
 > Fill these in after collection + annotation.
 
-- **Source:** public r/nba comments collected on `<DATE>` via the public Reddit
-  `.json` endpoints (hot + top posts across game threads, post-game threads, and
-  standalone discussion threads).
+- **Source:** public r/nba comments collected on `<DATE>` from the **pullpush.io**
+  Reddit archive (recent comments across many game threads, post-game threads, and
+  discussion threads), via `scripts/collect_reddit.py`.
 - **Size:** `<N>` comments total → train `<N>` / val `<N>` / test `<N>`.
 - **Labeling process:** single annotator (me), applying the decision tree in
   [planning.md](planning.md). `<If you do the stretch: + second annotator on 30

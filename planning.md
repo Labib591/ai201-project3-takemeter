@@ -127,9 +127,21 @@ section in the eval).
 ## Status / next steps
 
 - [x] Milestone 1: community + labels defined
-- [ ] Collect ≥ 200 comments from r/nba (`scripts/collect_reddit.py`)
-- [ ] Annotate with the decision tree above (`scripts/label_helper.py`)
-- [ ] Split into train/val/test (`scripts/prepare_splits.py`)
+- [x] Collect comments from r/nba — 346 collected via `scripts/collect_reddit.py`
+      (pullpush.io archive; Reddit's own APIs are walled off for casual use)
+- [x] Annotate with the decision tree above — all 346 labeled
+      (HOT_TAKE 134 / ANALYSIS 65 / BANTER 147)
+- [x] Split into train/val/test — `prepare_splits.py --cap 95` → 177 / 37 / 41
+      (down-sampled majority classes so every class is ≥ 20%; ANALYSIS was the
+      natural minority at 18.8%)
 - [ ] Fine-tune `distilbert-base-uncased` in Colab
 - [ ] Run Groq `llama-3.3-70b-versatile` zero-shot baseline
 - [ ] Write evaluation report in `README.md`
+
+### Decisions log
+- **Data source pivot:** anonymous Reddit `.json` returns 403; the Data API now needs
+  a gated access request. Switched to the no-auth pullpush.io archive.
+- **Posts vs comments:** checked r/nba submissions — mostly link/image posts with empty
+  bodies, so the takes live in *comments*. Stuck with comments.
+- **Balancing:** kept the full 346-row annotated set on record; built balanced splits
+  by capping HOT_TAKE/BANTER at 95 each (ANALYSIS kept all 65).

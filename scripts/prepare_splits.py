@@ -28,6 +28,8 @@ def main():
     ap.add_argument("--val", type=float, default=0.15)
     ap.add_argument("--test", type=float, default=0.15)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--cap", type=int, default=None,
+                    help="max examples per class (down-samples majority classes for balance)")
     ap.add_argument("--outdir", default=None, help="defaults to the CSV's folder")
     args = ap.parse_args()
 
@@ -49,6 +51,8 @@ def main():
     train, val, test = [], [], []
     for label, items in by_label.items():
         rng.shuffle(items)
+        if args.cap:
+            items = items[:args.cap]
         n = len(items)
         n_train = int(n * args.train)
         n_val = int(n * args.val)

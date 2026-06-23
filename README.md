@@ -86,30 +86,60 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
 
 ## Dataset
 
-> Fill these in after collection + annotation.
+- **Source:** 346 public r/nba comments collected 2026-06-23 from the **pullpush.io**
+  Reddit archive via `scripts/collect_reddit.py`. The comments themselves date from
+  the 2025 NBA playoffs (Conference Finals window), spanning many game threads,
+  post-game threads, and discussion threads. 2 rows were dropped as junk (a slur-only
+  comment and a spam line).
+- **Labeling process:** one annotator applied the [planning.md](planning.md) decision
+  tree across all 346 comments. (The first pass was AI-assisted using that same rubric
+  and should be spot-checked before submission — especially the borderline cases
+  below.) Labels are stored in `data/takes_labeled.csv`.
+- **Balancing:** ANALYSIS is genuinely the rarest take type on r/nba (18.8% of the raw
+  set), so for training we down-sample the two majority classes to **95 per class**
+  (`prepare_splits.py --cap 95`). The full annotated set is kept on record; only the
+  splits are balanced.
 
-- **Source:** public r/nba comments collected on `<DATE>` from the **pullpush.io**
-  Reddit archive (recent comments across many game threads, post-game threads, and
-  discussion threads), via `scripts/collect_reddit.py`.
-- **Size:** `<N>` comments total → train `<N>` / val `<N>` / test `<N>`.
-- **Labeling process:** single annotator (me), applying the decision tree in
-  [planning.md](planning.md). `<If you do the stretch: + second annotator on 30
-  examples, Cohen's kappa = X.>`
-
-### Label distribution
+### Label distribution — full annotated set (n = 346)
 | Label | Count | % |
 |-------|-------|---|
-| HOT_TAKE | `<n>` | `<%>` |
-| ANALYSIS | `<n>` | `<%>` |
-| BANTER   | `<n>` | `<%>` |
-| **Total** | `<N>` | 100% |
+| HOT_TAKE | 134 | 38.7% |
+| ANALYSIS | 65  | 18.8% |
+| BANTER   | 147 | 42.5% |
+| **Total** | 346 | 100% |
+
+### Label distribution — balanced splits used for training (n = 255)
+| Label | Train | Val | Test | Total | % |
+|-------|------:|----:|-----:|------:|--:|
+| HOT_TAKE | 66 | 14 | 15 | 95 | 37.3% |
+| ANALYSIS | 45 |  9 | 11 | 65 | 25.5% |
+| BANTER   | 66 | 14 | 15 | 95 | 37.3% |
+| **Total** | 177 | 37 | 41 | 255 | 100% |
 
 ### 3 genuinely hard-to-label examples
-> Pick real ones from your data and explain your call (use the planning.md rules).
+1. **HOT_TAKE vs ANALYSIS — "I was just waiting for the Celtics to respond with effort
+   plays & COACHING ADJUSTMENTS, but nothing changed. It was pretty infuriating to
+   watch from an Xs & Os perspective. Still huge shout-out to the Knicks' defense."**
+   It *sounds* analytical (cites "Xs & Os", "coaching adjustments") but names no
+   specific adjustment, play, or stat. **Decided HOT_TAKE** — this is exactly the
+   hardest edge case in planning.md: analytical *tone* without any checkable specific
+   doesn't clear the ANALYSIS bar.
 
-1. **"<comment>"** — between HOT_TAKE and ANALYSIS because `<...>`. **Decided:** `<label>` because `<rule>`.
-2. **"<comment>"** — between BANTER and HOT_TAKE because `<...>`. **Decided:** `<label>` because `<rule>`.
-3. **"<comment>"** — `<...>`. **Decided:** `<label>` because `<rule>`.
+2. **HOT_TAKE vs ANALYSIS — "Oh wow so youre a Jordan hater too lmao… Jordan retired
+   in 03… Lebron scored 8 points in a must win game in the finals. And got spanked by
+   Nowitzki and an old ass JKidd…"** Contains real, checkable historical facts (LeBron's
+   8-point 2011 Finals game, the Mavs loss), which pulls toward ANALYSIS, but they're
+   deployed as rhetorical dunks inside a "you're a hater lmao" argument. **Decided
+   HOT_TAKE** — the dominant function is winning a fight, not building a dispassionate
+   case; the facts are ammo, not analysis.
+
+3. **BANTER vs HOT_TAKE — the "Is this a real take? Jokic uses his forearm as a
+   battering ram to post guys up…" copypasta.** This exact text recurs verbatim across
+   ~6 comments (a thread-wide troll campaign). The **bare, identical** copies are
+   low-information repetition → **BANTER**. But **elaborated variants** that add a real
+   argument ("when he was fouling AD and Lebron on every play they were all silent…
+   can't jump for a rebound so he pushes") cross into an actual claim → **HOT_TAKE**.
+   The boundary: does it add a substantive claim beyond the copypasta, or just repeat it?
 
 ---
 

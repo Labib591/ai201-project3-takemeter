@@ -48,15 +48,20 @@ pip install -r requirements.txt
 ```
 
 ### 2. Collect data from r/nba
+Reddit blocks anonymous scraping, so the collector uses the free **OAuth API** via
+PRAW. One-time setup (~2 min):
+1. Go to <https://www.reddit.com/prefs/apps> → "create another app..." → type **script**
+   (redirect uri can be `http://localhost:8080`).
+2. Copy `.env.example` to `.env` and paste in your `REDDIT_CLIENT_ID` (under the app
+   name) and `REDDIT_CLIENT_SECRET`. `.env` is gitignored — never commit it.
+
+Then:
 ```bash
 python scripts/collect_reddit.py --target 300 --out data/takes_labeled.csv
 ```
-This pulls public comments from a mix of hot/top posts (no Reddit API key needed —
-it uses the public `.json` endpoints with a polite User-Agent). It over-collects so
-you can drop low-quality rows and still clear the 200-example minimum.
-
-> **Edit the User-Agent** at the top of the script to include your Reddit username
-> (Reddit asks for this). Be gentle with the rate limit.
+This pulls comments from a mix of hot/top posts (read-only — no posting, no personal
+login). It over-collects so you can drop weak rows and still clear the 200-example
+minimum. Full steps are in the header of [collect_reddit.py](scripts/collect_reddit.py).
 
 ### 3. Annotate
 ```bash

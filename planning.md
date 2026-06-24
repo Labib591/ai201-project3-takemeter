@@ -215,8 +215,10 @@ places:
 - [x] Milestone 1 — community + labels
 - [x] Milestone 2 — this spec (six questions + AI Tool Plan)
 - [x] Milestone 3 — collected (346) + annotated (134/65/147), single CSV with `notes`
+- [x] Milestone 4 — Groq zero-shot baseline: **acc 0.731 / macro-F1 0.72** on the 52-ex
+      test split. Struggles on HOT_TAKE↔ANALYSIS (over-predicts ANALYSIS). See
+      [results/baseline_results.md](results/baseline_results.md).
 - [ ] Fine-tune `distilbert-base-uncased` in Colab (notebook auto-splits 70/15/15)
-- [ ] Groq `llama-3.3-70b-versatile` zero-shot baseline on the same test split
 - [ ] Evaluation report in `README.md` (macro-F1, per-class, confusion matrix, errors)
 
 ### Stretch features (update before starting each)

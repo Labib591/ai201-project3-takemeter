@@ -147,16 +147,35 @@ just under the 20% aim; evaluation watches **ANALYSIS recall** specifically.
 > Fill in from `results/evaluation_results.json` after training. Headline metric is
 > **macro-F1** (weights the rare ANALYSIS class equally — see planning.md §6).
 
+Test set = 52 examples (notebook's 15% split; support: HOT_TAKE 20, ANALYSIS 10,
+BANTER 22). Baseline detail + hypothesis: [results/baseline_results.md](results/baseline_results.md).
+
 ### Headline metrics
 | Model | Accuracy | Macro-F1 |
 |-------|----------|----------|
 | Fine-tuned DistilBERT | `<acc>` | `<macro-f1>` |
-| Groq llama-3.3-70b-versatile (zero-shot) | `<acc>` | `<macro-f1>` |
+| Groq llama-3.3-70b-versatile (zero-shot) | **0.731** | **0.72** |
 | Naive majority-class (always BANTER) | ~0.42 | ~0.20 |
+
+### Per-class metrics — zero-shot Groq baseline
+| Label | Precision | Recall | F1 |
+|-------|----------:|-------:|---:|
+| HOT_TAKE | 0.75 | 0.60 | 0.67 |
+| ANALYSIS | 0.50 | 0.90 | 0.64 |
+| BANTER   | 0.94 | 0.77 | 0.85 |
+
+**Baseline reflection / hypothesis:** errors concentrate on the **HOT_TAKE↔ANALYSIS**
+boundary — the zero-shot model over-predicts ANALYSIS (precision 0.50 / recall 0.90)
+and under-recovers HOT_TAKE (recall 0.60), i.e. confident-but-empty takes written in an
+analytical voice get called ANALYSIS (planning.md §4 edge case). Hypothesis: fine-tuning
+should raise ANALYSIS precision + HOT_TAKE recall — *unless* DistilBERT just learns
+surface proxies (numbers/names → ANALYSIS) and repeats the error. Watch the
+**HOT_TAKE → ANALYSIS** confusion cell.
 
 **Success check (targets from planning.md §7):** beat both the majority baseline and
 Groq on accuracy *and* macro-F1; target accuracy ≥ 0.65, macro-F1 ≥ 0.60, ANALYSIS
-recall ≥ 0.50. → `<hit / missed, per metric>`
+recall ≥ 0.50. Note the bar is now the **strong** zero-shot baseline (0.731 / 0.72),
+not the 0.65 floor. → `<hit / missed, per metric — fill after fine-tuning>`
 
 ### Per-class metrics (fine-tuned model)
 | Label | Precision | Recall | F1 |

@@ -18,18 +18,15 @@ Full label design, definitions, examples, and edge-case rules are in
 
 ```
 ai201-project3-takemeter/
-├── planning.md                # Milestone 1: community + label design
+├── planning.md                # the spec: community, labels, metrics, success, AI plan
 ├── README.md                  # this file
 ├── requirements.txt           # deps for the local collection/labeling scripts
 ├── data/
-│   ├── takes_labeled.csv       # the full annotated dataset (id,text,label,split,source)
-│   ├── train.csv               # produced by prepare_splits.py (text,label)
-│   ├── val.csv
-│   └── test.csv
+│   └── takes_labeled.csv       # the ONE complete labeled dataset (id,text,label,notes,source)
+│                               #   — the Colab notebook does the 70/15/15 split itself
 ├── scripts/
 │   ├── collect_reddit.py       # pull public comments from r/nba into a CSV
-│   ├── label_helper.py         # tiny CLI to annotate comments (h / a / b)
-│   └── prepare_splits.py       # stratified train/val/test split
+│   └── label_helper.py         # tiny CLI to annotate comments (h / a / b)
 └── results/
     ├── evaluation_results.json # downloaded from Colab after training
     └── confusion_matrix.png    # downloaded from Colab after training
@@ -65,22 +62,17 @@ python scripts/label_helper.py data/takes_labeled.csv
 Press `h` = HOT_TAKE, `a` = ANALYSIS, `b` = BANTER, `s` = skip/delete, `q` = quit
 (progress is saved as you go). Use the **decision tree in planning.md** for every call.
 
-### 4. Split
-```bash
-python scripts/prepare_splits.py data/takes_labeled.csv --train 0.7 --val 0.15 --test 0.15
-```
-Writes stratified `data/train.csv`, `data/val.csv`, `data/test.csv`.
-
-### 5. Fine-tune (Google Colab, free T4 GPU)
+### 4. Fine-tune (Google Colab, free T4 GPU)
 - Open your copy of the starter notebook, set **Runtime → T4 GPU**.
-- Upload `train.csv` / `val.csv` / `test.csv`.
+- Upload the single file `data/takes_labeled.csv`. **The notebook does the 70/15/15
+  train/val/test split itself** — don't pre-split.
 - Set the label map: `{"HOT_TAKE": 0, "ANALYSIS": 1, "BANTER": 2}`.
 - Run training, then **download** `evaluation_results.json` and
   `confusion_matrix.png` into `results/`.
 
-### 6. Baseline
-Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the same
-`test.csv` so both models are scored on the identical test set.
+### 5. Baseline
+Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the **same
+test split** the notebook created, so both models are scored on the identical test set.
 
 ---
 
@@ -92,15 +84,15 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
   post-game threads, and discussion threads. 2 rows were dropped as junk (a slur-only
   comment and a spam line).
 - **Labeling process:** one annotator applied the [planning.md](planning.md) decision
-  tree across all 346 comments. (The first pass was AI-assisted using that same rubric
-  and should be spot-checked before submission — especially the borderline cases
-  below.) Labels are stored in `data/takes_labeled.csv`.
-- **Balancing:** ANALYSIS is genuinely the rarest take type on r/nba (18.8% of the raw
-  set), so for training we down-sample the two majority classes to **95 per class**
-  (`prepare_splits.py --cap 95`). The full annotated set is kept on record; only the
-  splits are balanced.
+  tree across all 346 comments. The first pass was **AI-assisted** (see AI usage below);
+  every pre-label is to be reviewed/corrected before submission — especially the
+  borderline cases. Difficult calls are flagged in the CSV's `notes` column.
+- **Format:** one complete labeled file (`data/takes_labeled.csv`, columns
+  `id,text,label,notes,source`). **Not pre-split** — the Colab notebook does the
+  70/15/15 split. No down-sampling: the max class is 42.5% (< 70%), so the full set is
+  valid as-is. ANALYSIS is the genuine minority take type on r/nba.
 
-### Label distribution — full annotated set (n = 346)
+### Label distribution (n = 346)
 | Label | Count | % |
 |-------|-------|---|
 | HOT_TAKE | 134 | 38.7% |
@@ -108,13 +100,8 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
 | BANTER   | 147 | 42.5% |
 | **Total** | 346 | 100% |
 
-### Label distribution — balanced splits used for training (n = 255)
-| Label | Train | Val | Test | Total | % |
-|-------|------:|----:|-----:|------:|--:|
-| HOT_TAKE | 66 | 14 | 15 | 95 | 37.3% |
-| ANALYSIS | 45 |  9 | 11 | 65 | 25.5% |
-| BANTER   | 66 | 14 | 15 | 95 | 37.3% |
-| **Total** | 177 | 37 | 41 | 255 | 100% |
+No single label exceeds 70%, so the dataset passes the imbalance check. ANALYSIS sits
+just under the 20% aim; evaluation watches **ANALYSIS recall** specifically.
 
 ### 3 genuinely hard-to-label examples
 1. **HOT_TAKE vs ANALYSIS — "I was just waiting for the Celtics to respond with effort
@@ -146,8 +133,9 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
 ## Model & training
 
 - **Base model:** `distilbert-base-uncased` (HuggingFace).
-- **Training approach:** sequence-classification head fine-tuned on `<N>` labeled
-  comments via the `transformers` `Trainer`, evaluated each epoch on the val set.
+- **Training approach:** sequence-classification head fine-tuned on the 346-comment
+  dataset (notebook splits 70/15/15) via the `transformers` `Trainer`, evaluated each
+  epoch on the val set.
 - **Key hyperparameter decision:** `<e.g. "3 epochs at lr=2e-5, batch size 16. I
   started at 5 epochs but val accuracy peaked at epoch 3 and then overfit (val loss
   rose while train loss kept falling), so I cut to 3.">`
@@ -156,13 +144,19 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
 
 ## Evaluation report
 
-> Fill in from `results/evaluation_results.json` after training.
+> Fill in from `results/evaluation_results.json` after training. Headline metric is
+> **macro-F1** (weights the rare ANALYSIS class equally — see planning.md §6).
 
-### Overall accuracy
-| Model | Test accuracy |
-|-------|---------------|
-| Fine-tuned DistilBERT | `<acc>` |
-| Groq llama-3.3-70b-versatile (zero-shot) | `<acc>` |
+### Headline metrics
+| Model | Accuracy | Macro-F1 |
+|-------|----------|----------|
+| Fine-tuned DistilBERT | `<acc>` | `<macro-f1>` |
+| Groq llama-3.3-70b-versatile (zero-shot) | `<acc>` | `<macro-f1>` |
+| Naive majority-class (always BANTER) | ~0.42 | ~0.20 |
+
+**Success check (targets from planning.md §7):** beat both the majority baseline and
+Groq on accuracy *and* macro-F1; target accuracy ≥ 0.65, macro-F1 ≥ 0.60, ANALYSIS
+recall ≥ 0.50. → `<hit / missed, per metric>`
 
 ### Per-class metrics (fine-tuned model)
 | Label | Precision | Recall | F1 |
@@ -185,6 +179,21 @@ Run the notebook's Groq section (`llama-3.3-70b-versatile`, zero-shot) over the 
 > → ANALYSIS, emojis/slang → BANTER, short+declarative → HOT_TAKE — which is why
 > confident-but-empty takes that *sound* analytical fool it. `<expand with your
 > actual findings>`
+
+---
+
+## AI usage disclosure
+
+- **Tooling/scaffolding:** Claude (Claude Code) helped write the collection/labeling
+  scripts, the planning.md spec, and this README.
+- **Annotation assistance (must-disclose):** all 346 comments were **pre-labeled by
+  Claude** using the planning.md decision tree, then reviewed/corrected by the human
+  annotator. The entire `label` column originated as an AI first pass — not a subset —
+  so it should be read as "AI pre-labeled, human-reviewed." Borderline calls are noted
+  in the CSV `notes` column.
+- **Failure analysis (planned):** after evaluation, the list of wrong predictions will
+  be given to an LLM to surface *systematic* error patterns, which will then be
+  verified by hand against the examples (see planning.md §8).
 
 ---
 

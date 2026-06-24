@@ -2,5 +2,5 @@
 # Training + the Groq baseline run in Google Colab, which already has
 # transformers, datasets, scikit-learn, etc. pre-installed.
 requests>=2.31
-pandas>=2.0
-scikit-learn>=1.3
+# (collect_reddit.py needs requests; label_helper.py is stdlib-only.
+#  Training/eval libs — transformers, datasets, scikit-learn — are pre-installed on Colab.)
